@@ -1,0 +1,178 @@
+{
+  "name": "cancion clima",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "https://api.open-meteo.com/v1/forecast?latitude=10.3258&longitude=-72.3134&current_weather=true&timezone=auto",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {}
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "eca7779d-d3ce-4e4f-be30-3d7c26c70ea2",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "resource": "track",
+        "operation": "search",
+        "query": "={{ $json.busqueda_para_spotify }}",
+        "limit": 5,
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.spotify",
+      "typeVersion": 1,
+      "position": [
+        592,
+        0
+      ],
+      "id": "a1594395-0b14-4a0a-ab12-40d4c63ac3e5",
+      "name": "Search tracks by keyword",
+      "credentials": {
+        "spotifyOAuth2Api": {
+          "id": "hdRA5lh3NeywzzYw",
+          "name": "Spotify account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Obtener datos del clima\nconst data = $input.first().json.current_weather;\nconst codigo = data.weathercode;\nconst temperatura = data.temperature;\nconst viento = data.windspeed;\n\n \nconst mapa = {\n  0: { // Soleado\n    emoji: \"☀️\", \n    clima: \"soleado\", \n    busquedas: [\n      \"reggaeton\", \"bad bunny\", \"karol g\", \n      \"dance pop\", \"latin\", \"playa\"\n    ]\n  },\n  1: { // Mayormente despejado\n    emoji: \"🌤️\", \n    clima: \"despejado\", \n    busquedas: [\n      \"indie\", \"folk\", \"acoustic\", \n      \"carlos vives\", \"vallenato\"\n    ]\n  },\n  2: { // Parcialmente nublado\n    emoji: \"⛅\", \n    clima: \"nublado\", \n    busquedas: [\n      \"rock latino\", \"mana\", \"enanitos verdes\",\n      \"pop rock\", \"rock en español\"\n    ]\n  },\n  3: { \n    emoji: \"☁️\", \n    clima: \"muy nublado\", \n    busquedas: [\n      \"rock\", \"pop\", \"baladas romanticas\", \n      \"shakira\", \"luis miguel\", \"jose jose\",\n      \"ricky martin\", \"chayanne\"\n    ]\n  },\n  45: { // Niebla\n    emoji: \"🌫️\", \n    clima: \"niebla\", \n    busquedas: [\n      \"cinematic\", \"instrumental\", \"hans zimmer\",\n      \"soundtrack\", \"ambient\"\n    ]\n  },\n  51: { // Llovizna\n    emoji: \"🌦️\", \n    clima: \"llovizna\", \n    busquedas: [\n      \"acoustic\", \"piano\", \"jazz\", \"lofi\",\n      \"norah jones\", \"diana krall\"\n    ]\n  },\n  61: { // Lluvia\n    emoji: \"🌧️\", \n    clima: \"lluvia\", \n    busquedas: [\n      \"blues\", \"sad\", \"melancholic\", \n      \"adele\", \"sam smith\", \"coldplay\"\n    ]\n  },\n  95: { // Tormenta\n    emoji: \"⛈️\", \n    clima: \"tormenta\", \n    busquedas: [\n      \"rock\", \"metal\", \"epic\", \n      \"imagine dragons\", \"linkin park\"\n    ]\n  }\n};\n\n// Si el código no está en el mapa\nconst info = mapa[codigo] || { \n  emoji: \"🎵\", \n  clima: \"especial\", \n  busquedas: [\"pop\", \"latin\", \"hits\"] \n};\n\n// Seleccionar UNA búsqueda aleatoria\nconst indice = Math.floor(Math.random() * info.busquedas.length);\nconst busquedaElegida = info.busquedas[indice];\n\n// RESULTADO\nreturn [{\n  json: {\n    busqueda_para_spotify: busquedaElegida,\n    emoji: info.emoji,\n    temperatura: temperatura,\n    resumen: `${info.emoji} ${info.clima}, ${temperatura}°C`,\n    codigo_clima: codigo,\n    busqueda_usada: busquedaElegida\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "651d97d5-5a98-4fa0-8619-8285cdc66e4b",
+      "name": "clima"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Obtener datos del nodo anterior (Spotify)\nconst inputData = $input.first().json;\n\n// Obtener datos del clima\nconst climaHTTP = $node[\"HTTP Request\"].json;\nconst climaData = $node[\"clima\"].json;\nconst weatherData = climaHTTP.current_weather || {};\nconst temperatura = weatherData.temperature || '?';\n\n// Determinar si es array o canción individual\nlet tracks = [];\n\nif (Array.isArray(inputData)) {\n  tracks = inputData;\n} else if (inputData.tracks && inputData.tracks.items) {\n  tracks = inputData.tracks.items;\n} else if (inputData.name) {\n  tracks = [inputData]; // Canción individual\n} else {\n  // Buscar propiedades numéricas\n  for (let key in inputData) {\n    if (!isNaN(parseInt(key))) {\n      tracks.push(inputData[key]);\n    }\n  }\n}\n\nif (tracks.length === 0) {\n  return [{\n    json: {\n      telegram_message: `❌ No se encontraron canciones para \"${climaData.busqueda_usada}\"\\n🌡️ ${temperatura}°C`,\n      chat_id: \"650470564\"\n    }\n  }];\n}\n\n// Limitar a 5 canciones\ntracks = tracks.slice(0, 5);\n\nlet mensaje = `🎵 *CANCION PARA HOY* 🎵\\n\\n`;\nmensaje += `${climaData.emoji} *Clima:* ${climaData.resumen}\\n`;\nmensaje += `🎵 *Búsqueda:* \"${climaData.busqueda_usada}\"\\n\\n`;\nmensaje += `🎧 *Canciones:*\\n\\n`;\n\ntracks.forEach((track, index) => {\n  const trackName = track.name || 'Sin nombre';\n  const artistas = track.artists?.map(a => a.name).join(', ') || 'Artista desconocido';\n  const trackUrl = track.external_urls?.spotify || '#';\n  \n  mensaje += `${index + 1}. *${trackName}*\\n`;\n  mensaje += `   👤 ${artistas}\\n`;\n  mensaje += `   🔗 ${trackUrl}\\n\\n`;\n});\n\nmensaje += `📍 *Villa del Rosario, Zulia*`;\n\nreturn [{\n  json: {\n    telegram_message: mensaje,\n    chat_id: \"650470564\"\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        752,
+        0
+      ],
+      "id": "c4ad6992-1e29-4d90-858f-0a256703e513",
+      "name": "msg"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        16,
+        0
+      ],
+      "id": "1fd3e88f-1ad8-4305-800d-2712a8318e95",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.telegram_message }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        944,
+        0
+      ],
+      "id": "63bc2c87-0925-40d8-8b71-cf4e4bdeaaeb",
+      "name": "Send a text message",
+      "webhookId": "7cfa5e4e-b552-4342-95fe-df4cb9400e23",
+      "credentials": {
+        "telegramApi": {
+          "id": "bhqYNK3xlq87vP4v",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "clima",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search tracks by keyword": {
+      "main": [
+        [
+          {
+            "node": "msg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "clima": {
+      "main": [
+        [
+          {
+            "node": "Search tracks by keyword",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "msg": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "4a69f472-4ace-40b8-9ea3-215b274ce95e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "cd545de718edfd16e65123166f4dee31c18394fd967314a808776b3fef12a1fb"
+  },
+  "id": "H9KBU1A1NOC783Wy",
+  "tags": []
+}
