@@ -1,9 +1,3 @@
-# Descripción para GitHub del workflow `cancion clima.json`
-
-A continuación tienes una propuesta de **README.md** o descripción principal para el repositorio. Puedes copiarla directamente en tu repositorio de GitHub.
-
----
-
 ## 🎵 Weather Music Recommender – n8n workflow
 
 Este workflow de **n8n** (automatización low-code) consulta el clima actual en **Villa del Rosario, Zulia (Venezuela)** usando la API gratuita de Open‑Meteo y, según el código meteorológico, genera una búsqueda musical aleatoria en **Spotify**. Finalmente, envía un mensaje con las 5 canciones encontradas a un chat de **Telegram**.
