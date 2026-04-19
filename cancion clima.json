@@ -35,11 +35,11 @@
         592,
         0
       ],
-      "id": "a1594395-0b14-4a0a-ab12-40d4c63ac3e5",
+      "id": "xxx",
       "name": "Search tracks by keyword",
       "credentials": {
         "spotifyOAuth2Api": {
-          "id": "hdRA5lh3NeywzzYw",
+          "id": "xxx",
           "name": "Spotify account"
         }
       }
@@ -54,7 +54,7 @@
         416,
         0
       ],
-      "id": "651d97d5-5a98-4fa0-8619-8285cdc66e4b",
+      "id": "xxx",
       "name": "clima"
     },
     {
@@ -67,7 +67,7 @@
         752,
         0
       ],
-      "id": "c4ad6992-1e29-4d90-858f-0a256703e513",
+      "id": "xxx",
       "name": "msg"
     },
     {
@@ -78,7 +78,7 @@
         16,
         0
       ],
-      "id": "1fd3e88f-1ad8-4305-800d-2712a8318e95",
+      "id": "xxx",
       "name": "When clicking ‘Execute workflow’"
     },
     {
